@@ -1,0 +1,327 @@
+# Traffic Demand Prediction – Gridlock Hackathon 2.0
+
+## 1. Problem Overview
+
+The objective of this challenge was to predict traffic demand using a combination of spatial, temporal, environmental, and road-network-related features. The dataset contained information such as geohash locations, timestamps, road characteristics, weather conditions, and traffic demand values.
+
+The primary challenge was to accurately capture traffic patterns across different locations and time periods while maintaining strong generalization on unseen test data.
+
+---
+
+# 2. Solution Overview
+
+My approach focused on three major components:
+
+1. Extensive feature engineering to extract meaningful spatial and temporal patterns.
+2. Gradient boosting models capable of handling heterogeneous tabular data.
+3. Ensemble-based prediction refinement and calibration for improved robustness.
+
+The complete pipeline was designed to be reproducible, leakage-aware, and suitable for deployment on unseen traffic data.
+
+---
+
+# 3. Data Understanding and Initial Analysis
+
+The provided dataset consisted of:
+
+* Geographical information (`geohash`)
+* Temporal information (`day`, `timestamp`)
+* Road infrastructure attributes
+* Weather-related attributes
+* Traffic demand target values
+
+During exploratory analysis, several observations were made:
+
+* Traffic demand exhibited strong temporal seasonality.
+* Demand patterns varied significantly across locations.
+* Certain geohashes consistently showed higher traffic density.
+* Historical demand information contained valuable predictive signals.
+* Missing values existed in some features and required careful handling.
+
+---
+
+# 4. Data Cleaning and Preprocessing
+
+The following preprocessing steps were performed:
+
+### 4.1 Missing Value Handling
+
+For numerical features:
+
+* Missing temperature values were imputed using hierarchical median statistics.
+
+Imputation hierarchy:
+
+1. Median grouped by (geo_4, day)
+2. Median grouped by geo_4
+3. Global dataset median
+
+This preserved local spatial characteristics while ensuring no missing numerical values remained.
+
+### 4.2 Categorical Processing
+
+Categorical variables were cleaned and standardized before model training.
+
+Low-cardinality categorical variables were encoded appropriately for boosting models.
+
+---
+
+# 5. Feature Engineering
+
+Feature engineering contributed significantly to performance improvements.
+
+## 5.1 Temporal Features
+
+Traffic demand strongly depends on time.
+
+From the timestamp field, the following features were extracted:
+
+* Hour
+* Minute
+* Time slot
+* Absolute slot index
+* Day-related indicators
+
+### Cyclical Encoding
+
+Since time is cyclical, sine and cosine transformations were used:
+
+* Hour sine
+* Hour cosine
+* Slot sine
+* Slot cosine
+
+This prevents discontinuities such as:
+
+23:59 and 00:00 being treated as distant values.
+
+---
+
+## 5.2 Geographical Features
+
+The geohash string was decomposed into hierarchical spatial regions:
+
+* geo_3
+* geo_4
+* geo_5
+
+These features allow the model to learn:
+
+* Regional traffic patterns
+* Local neighborhood behavior
+* Spatial demand clusters
+
+Hierarchical geohash features proved more informative than treating the entire geohash as a single categorical value.
+
+---
+
+## 5.3 Historical Demand Features
+
+To capture temporal dependence, multiple historical statistics were generated.
+
+### Lag Features
+
+Several lag-based features were created:
+
+* lag_1
+* lag_2
+* lag_4
+* lag_96
+
+These represent previous demand observations at varying temporal distances.
+
+### Rolling Statistics
+
+Short-term traffic behavior was captured using rolling statistics:
+
+* rolling maximum
+* rolling historical demand indicators
+
+These features helped identify congestion buildup and recent traffic spikes.
+
+---
+
+## 5.4 Expanding Statistics
+
+Historical expanding aggregates were computed:
+
+### Geohash-Level Statistics
+
+* Expanding mean demand per location
+* Historical maximum demand per location
+
+### Geohash + Time Slot Statistics
+
+* Historical slot mean
+* Historical slot maximum
+* Expanding slot-level averages
+
+These features enabled the model to learn location-specific traffic behavior throughout the day.
+
+---
+
+## 5.5 Traffic Pattern Indicators
+
+Additional behavioral indicators were generated:
+
+* Recent spike indicators
+* Previous-day spike indicators
+* High-demand region indicators
+
+These features helped the model detect recurring traffic surges.
+
+---
+
+# 6. Validation Strategy
+
+A critical objective was to avoid data leakage.
+
+Instead of relying solely on random splits, validation was designed to respect temporal structure.
+
+The validation process simulated future prediction scenarios by evaluating on later observations while training on earlier observations.
+
+This provided a more realistic estimate of leaderboard performance and improved generalization.
+
+---
+
+# 7. Model Development
+
+Two gradient boosting frameworks were used:
+
+## 7.1 LightGBM
+
+LightGBM was selected because of:
+
+* High efficiency
+* Strong performance on tabular datasets
+* Ability to model complex non-linear relationships
+
+The model was trained using carefully tuned hyperparameters to balance bias and variance.
+
+---
+
+## 7.2 CatBoost
+
+CatBoost was included because of its:
+
+* Native categorical feature handling
+* Strong robustness on structured datasets
+* Reduced preprocessing requirements
+
+CatBoost complemented LightGBM by learning slightly different decision boundaries.
+
+---
+
+# 8. Ensemble Strategy
+
+Instead of relying on a single model, predictions from multiple models were combined.
+
+Benefits:
+
+* Reduced variance
+* Improved robustness
+* Better generalization
+
+Weighted averaging was used to combine model outputs based on validation performance.
+
+---
+
+# 9. Prediction Refinement
+
+Additional post-processing steps were applied to improve prediction quality.
+
+These included:
+
+* Quantile-based blending for high-demand regions
+* Tail calibration for extreme traffic values
+* Prediction clipping within valid demand ranges
+
+The goal was to improve performance on rare but important traffic peaks.
+
+---
+
+# 10. Reproducibility
+
+The solution was designed to be reproducible.
+
+Measures taken:
+
+* Fixed random seeds
+* Consistent preprocessing pipeline
+* Deterministic feature generation
+* Version-controlled notebook workflow
+
+Running the notebook from start to finish generates the final submission file automatically.
+
+---
+
+# 11. Tools and Libraries Used
+
+The following tools and libraries were used:
+
+### Programming Language
+
+* Python
+
+### Data Processing
+
+* NumPy
+* Pandas
+
+### Machine Learning
+
+* LightGBM
+* CatBoost
+* Scikit-learn
+
+### Visualization and Analysis
+
+* Matplotlib
+* Seaborn
+
+### Utility Libraries
+
+* Joblib
+* Warnings
+* Collections
+
+---
+
+# 12. Files Included in Submission
+
+The submission package contains:
+
+### Traffic_demand_soln.ipynb
+
+Main notebook containing:
+
+* Data preprocessing
+* Feature engineering
+* Model training
+* Validation
+* Ensembling
+* Final prediction generation
+
+### writeup.txt
+
+This document describing the methodology and implementation details.
+
+### requirements.txt
+
+List of required Python dependencies for reproducibility.
+
+---
+
+# 13. Conclusion
+
+This solution combines domain-inspired feature engineering, spatial-temporal traffic modeling, historical demand aggregation, gradient boosting methods, and ensemble learning to accurately predict traffic demand.
+
+Particular emphasis was placed on:
+
+* Temporal pattern extraction
+* Spatial hierarchy modeling
+* Historical demand behavior
+* Leakage-aware validation
+* Robust ensemble prediction
+
+The final pipeline achieved strong predictive performance while remaining fully reproducible and interpretable.
