@@ -3,7 +3,5 @@ pandas
 scikit-learn
 lightgbm
 catboost
-matplotlib
-seaborn
-joblib
-tqdm
+pyarrow
+jupyter

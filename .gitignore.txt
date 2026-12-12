@@ -1,0 +1,5 @@
+dataset/outputs/
+dataset/submission.csv
+.ipynb_checkpoints/
+venv/
+__pycache__/
